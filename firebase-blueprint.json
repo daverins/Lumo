@@ -1,0 +1,360 @@
+{
+  "entities": {
+    "SponsorProgram": {
+      "title": "SponsorProgram",
+      "description": "School program sponsorship card displayed in the desktop sidebar carousel and managed in the Super Admin console.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Unique sponsor program identifier matching the Firestore document ID."
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Partner school or academy name."
+        },
+        "programTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 72,
+          "description": "Headline of the advertised school program."
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 110,
+          "description": "Concise family-friendly summary shown on the sponsor card and detail modal."
+        },
+        "gradeRange": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "description": "Target ages or grade levels (e.g., Grades 1–6)."
+        },
+        "posterUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500,
+          "pattern": "^(https://[^\\s/@]+\\.[^\\s/@]+(/\\S*)?|/api/sponsor-posters/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(webp|png|jpg)|/src/assets/images/[a-zA-Z0-9_-]+\\.(webp|png|jpg|jpeg)|/assets/[a-zA-Z0-9_/-]+\\.(webp|png|jpg|jpeg))$",
+          "description": "HTTPS link or verified Lumo poster upload URL for the 3:4 cover poster."
+        },
+        "ctaLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 28,
+          "description": "Outbound button label shown inside the sponsor detail modal."
+        },
+        "ctaUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 300,
+          "pattern": "^https://[^\\s/@]+\\.[^\\s/@]+(/\\S*)?$",
+          "description": "Verified HTTPS destination URL for the school program."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the sponsor program is published in the desktop sidebar carousel."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Carousel display order from 1 to 99."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Firebase Auth UID of the Super Admin who last saved this program."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the sponsor program was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the sponsor program was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "schoolName",
+        "programTitle",
+        "tagline",
+        "gradeRange",
+        "posterUrl",
+        "ctaLabel",
+        "ctaUrl",
+        "active",
+        "sortOrder",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Verified Super Admin allowlist document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Firebase Auth UID of the authorized Super Admin."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$",
+          "description": "Verified Google email address of the admin."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Display label for the admin member."
+        },
+        "grantedByUid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "UID of the bootstrapped Super Admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "label",
+        "grantedByUid",
+        "createdAt"
+      ]
+    },
+    "FamilyAccount": {
+      "title": "FamilyAccount",
+      "description": "Parent household record keyed by Firebase Auth UID so one parent email can sync multiple child profiles.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Parent Firebase Auth UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$",
+          "description": "Verified parent Google email address."
+        },
+        "activeChildId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "ID of the child profile currently active in this household."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the family account was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the family account was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "activeChildId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChildProfile": {
+      "title": "ChildProfile",
+      "description": "Individual child learning profile stored under a parent's family account with independent grade, avatar, coins, streaks, badges, and lesson progress.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Unique child profile ID matching the subcollection document ID."
+        },
+        "parentUid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Firebase Auth UID of the owning parent account."
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 28,
+          "description": "Child display name."
+        },
+        "grade": {
+          "type": "integer",
+          "description": "Assigned grade level (3, 4, or 5)."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Current explorer level (1 to 99)."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Gold Coins earned by this child."
+        },
+        "dailyGoalCompleted": {
+          "type": "integer",
+          "description": "Number of daily lesson steps completed."
+        },
+        "totalLessonsCompleted": {
+          "type": "integer",
+          "description": "Total completed lessons for this child."
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Current learning streak in days."
+        },
+        "weeklyChallengeCompleted": {
+          "type": "integer",
+          "description": "Completed lessons toward the weekly challenge."
+        },
+        "favoriteSubject": {
+          "type": "string",
+          "enum": ["math", "stories", "science", "arts"],
+          "description": "Preferred starting subject."
+        },
+        "characterLook": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": ["boy", "girl"]
+            },
+            "outfitId": {
+              "type": "string",
+              "enum": [
+                "boy-wave",
+                "boy-sit",
+                "boy-victory",
+                "boy-wonder",
+                "girl-wave",
+                "girl-sit",
+                "girl-victory",
+                "girl-wonder"
+              ]
+            },
+            "charm": {
+              "type": "string",
+              "enum": ["star", "trophy", "beaker", "palette", "none"]
+            },
+            "aura": {
+              "type": "string",
+              "enum": ["lavender", "mint", "sky", "amber", "pink"]
+            }
+          },
+          "required": ["style", "outfitId", "charm", "aura"],
+          "description": "3D buddy customization settings."
+        },
+        "hasChosenAvatar": {
+          "type": "boolean",
+          "description": "Whether initial avatar and grade setup has been completed."
+        },
+        "avatarLocked": {
+          "type": "boolean",
+          "description": "Whether the buddy style is locked."
+        },
+        "lessonProgress": {
+          "type": "object",
+          "description": "Map of lesson IDs to completed step counts (max 100 entries)."
+        },
+        "unlockedBadgeIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Unlocked badge identifiers (max 20 entries)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the child profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the child profile was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "parentUid",
+        "studentName",
+        "grade",
+        "level",
+        "coins",
+        "dailyGoalCompleted",
+        "totalLessonsCompleted",
+        "streakDays",
+        "weeklyChallengeCompleted",
+        "favoriteSubject",
+        "characterLook",
+        "hasChosenAvatar",
+        "avatarLocked",
+        "lessonProgress",
+        "unlockedBadgeIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/sponsorPrograms/{programId}": {
+      "schema": {
+        "$ref": "#/entities/SponsorProgram"
+      },
+      "description": "School program sponsorships. Active entries are readable by visitors; all reads and writes of drafts/updates/deletes require a verified Super Admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminMember"
+      },
+      "description": "Super Admin role registry controlled solely by the bootstrapped verified owner account."
+    },
+    "/families/{parentUid}": {
+      "schema": {
+        "$ref": "#/entities/FamilyAccount"
+      },
+      "description": "Private parent household metadata readable and writable only by the verified owner UID."
+    },
+    "/families/{parentUid}/children/{childId}": {
+      "schema": {
+        "$ref": "#/entities/ChildProfile"
+      },
+      "description": "Private child learning profiles owned by the parent UID. Each child stores independent grade, avatar, coins, badges, and lesson progress."
+    }
+  }
+}

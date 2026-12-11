@@ -1,0 +1,6 @@
+{
+  "name": "Lumo",
+  "description": "Lumo — playful, claymorphic kids learning dashboard for stories, math, science, arts, interactive mini-games, and earned rewards.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

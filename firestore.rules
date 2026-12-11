@@ -1,0 +1,430 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Reusable Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedSuperAdmin() {
+      return isSignedIn() && request.auth.token.email == 'daverins@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedSuperAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidProgramId(programId) {
+      return programId is string
+        && programId.size() >= 3
+        && programId.size() <= 64
+        && programId.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUid(uid) {
+      return uid is string
+        && uid.size() >= 4
+        && uid.size() <= 128
+        && uid.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSponsorProgram(data, programId) {
+      return data.keys().hasAll([
+          'id',
+          'schoolName',
+          'programTitle',
+          'tagline',
+          'gradeRange',
+          'posterUrl',
+          'ctaLabel',
+          'ctaUrl',
+          'active',
+          'sortOrder',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'schoolName',
+          'programTitle',
+          'tagline',
+          'gradeRange',
+          'posterUrl',
+          'ctaLabel',
+          'ctaUrl',
+          'active',
+          'sortOrder',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == programId
+        && isValidProgramId(data.id)
+        && data.schoolName is string
+        && data.schoolName.size() >= 2
+        && data.schoolName.size() <= 60
+        && data.programTitle is string
+        && data.programTitle.size() >= 3
+        && data.programTitle.size() <= 72
+        && data.tagline is string
+        && data.tagline.size() >= 4
+        && data.tagline.size() <= 110
+        && data.gradeRange is string
+        && data.gradeRange.size() >= 2
+        && data.gradeRange.size() <= 32
+        && data.posterUrl is string
+        && data.posterUrl.size() >= 8
+        && data.posterUrl.size() <= 500
+        && data.posterUrl.matches('^(https://[^\\s/@]+\\.[^\\s/@]+(/\\S*)?|/api/sponsor-posters/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(webp|png|jpg)|/src/assets/images/[a-zA-Z0-9_\\-]+\\.(webp|png|jpg|jpeg)|/assets/[a-zA-Z0-9_/\\-]+\\.(webp|png|jpg|jpeg))$')
+        && data.ctaLabel is string
+        && data.ctaLabel.size() >= 2
+        && data.ctaLabel.size() <= 28
+        && data.ctaUrl is string
+        && data.ctaUrl.size() >= 10
+        && data.ctaUrl.size() <= 300
+        && data.ctaUrl.matches('^https://[^\\s/@]+\\.[^\\s/@]+(/\\S*)?$')
+        && data.active is bool
+        && data.sortOrder is int
+        && data.sortOrder >= 1
+        && data.sortOrder <= 99
+        && data.updatedByUid is string
+        && data.updatedByUid == request.auth.uid
+        && isValidUid(data.updatedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data, adminUid) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'label',
+          'grantedByUid',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'label',
+          'grantedByUid',
+          'createdAt'
+        ])
+        && data.uid is string
+        && data.uid == adminUid
+        && isValidUid(data.uid)
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 120
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.label is string
+        && data.label.size() >= 2
+        && data.label.size() <= 60
+        && data.grantedByUid is string
+        && data.grantedByUid == request.auth.uid
+        && isValidUid(data.grantedByUid)
+        && data.createdAt is timestamp;
+    }
+
+    match /sponsorPrograms/{programId} {
+      allow get: if isValidProgramId(programId)
+        && (existing().active == true || isAdmin());
+
+      allow list: if existing().active == true || isAdmin();
+
+      allow create: if isAdmin()
+        && isValidProgramId(programId)
+        && isValidSponsorProgram(incoming(), programId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidProgramId(programId)
+        && isValidSponsorProgram(incoming(), programId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolName',
+          'programTitle',
+          'tagline',
+          'gradeRange',
+          'posterUrl',
+          'ctaLabel',
+          'ctaUrl',
+          'active',
+          'sortOrder',
+          'updatedByUid',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidProgramId(programId);
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidUid(adminUid)
+        && (isBootstrappedSuperAdmin() || (isSignedIn() && request.auth.uid == adminUid));
+
+      allow list: if isBootstrappedSuperAdmin()
+        || (isSignedIn() && existing().uid == request.auth.uid);
+
+      allow create: if isBootstrappedSuperAdmin()
+        && isValidUid(adminUid)
+        && isValidAdminMember(incoming(), adminUid)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isBootstrappedSuperAdmin() && isValidUid(adminUid);
+    }
+
+    function isValidChildId(childId) {
+      return childId is string
+        && childId.size() >= 3
+        && childId.size() <= 64
+        && childId.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidFamilyAccount(data, parentUid) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'activeChildId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'activeChildId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == parentUid
+        && data.uid == request.auth.uid
+        && isValidUid(data.uid)
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 120
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && request.auth.token.email is string
+        && data.email.lower() == request.auth.token.email.lower()
+        && isValidChildId(data.activeChildId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCharacterLook(look) {
+      return look is map
+        && look.keys().hasAll(['style', 'outfitId', 'charm', 'aura'])
+        && look.keys().hasOnly(['style', 'outfitId', 'charm', 'aura'])
+        && look.style is string
+        && look.style in ['boy', 'girl']
+        && look.outfitId is string
+        && look.outfitId in [
+          'boy-wave',
+          'boy-sit',
+          'boy-victory',
+          'boy-wonder',
+          'girl-wave',
+          'girl-sit',
+          'girl-victory',
+          'girl-wonder'
+        ]
+        && look.charm is string
+        && look.charm in ['star', 'trophy', 'beaker', 'palette', 'none']
+        && look.aura is string
+        && look.aura in ['lavender', 'mint', 'sky', 'amber', 'pink'];
+    }
+
+    function isValidChildProfile(data, parentUid, childId) {
+      return data.keys().hasAll([
+          'id',
+          'parentUid',
+          'studentName',
+          'grade',
+          'level',
+          'coins',
+          'dailyGoalCompleted',
+          'totalLessonsCompleted',
+          'streakDays',
+          'weeklyChallengeCompleted',
+          'favoriteSubject',
+          'characterLook',
+          'hasChosenAvatar',
+          'avatarLocked',
+          'lessonProgress',
+          'unlockedBadgeIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'parentUid',
+          'studentName',
+          'grade',
+          'level',
+          'coins',
+          'dailyGoalCompleted',
+          'totalLessonsCompleted',
+          'streakDays',
+          'weeklyChallengeCompleted',
+          'favoriteSubject',
+          'characterLook',
+          'hasChosenAvatar',
+          'avatarLocked',
+          'lessonProgress',
+          'unlockedBadgeIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == childId
+        && isValidChildId(data.id)
+        && data.parentUid is string
+        && data.parentUid == parentUid
+        && data.parentUid == request.auth.uid
+        && isValidUid(data.parentUid)
+        && data.studentName is string
+        && data.studentName.size() >= 1
+        && data.studentName.size() <= 28
+        && data.grade is int
+        && data.grade >= 3
+        && data.grade <= 5
+        && data.level is int
+        && data.level >= 1
+        && data.level <= 99
+        && data.coins is int
+        && data.coins >= 0
+        && data.coins <= 999999
+        && data.dailyGoalCompleted is int
+        && data.dailyGoalCompleted >= 0
+        && data.dailyGoalCompleted <= 20
+        && data.totalLessonsCompleted is int
+        && data.totalLessonsCompleted >= 0
+        && data.totalLessonsCompleted <= 200
+        && data.streakDays is int
+        && data.streakDays >= 1
+        && data.streakDays <= 9999
+        && data.weeklyChallengeCompleted is int
+        && data.weeklyChallengeCompleted >= 0
+        && data.weeklyChallengeCompleted <= 50
+        && data.favoriteSubject is string
+        && data.favoriteSubject in ['math', 'stories', 'science', 'arts']
+        && isValidCharacterLook(data.characterLook)
+        && data.hasChosenAvatar is bool
+        && data.avatarLocked is bool
+        && data.lessonProgress is map
+        && data.lessonProgress.size() <= 100
+        && data.unlockedBadgeIds is list
+        && data.unlockedBadgeIds.size() <= 20
+        && (data.unlockedBadgeIds.size() == 0 || data.unlockedBadgeIds[0] is string)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /families/{parentUid} {
+      allow get: if isSignedIn()
+        && isValidUid(parentUid)
+        && request.auth.uid == parentUid;
+
+      allow list: if isSignedIn()
+        && existing().uid == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isValidUid(parentUid)
+        && request.auth.uid == parentUid
+        && isValidFamilyAccount(incoming(), parentUid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidUid(parentUid)
+        && request.auth.uid == parentUid
+        && isValidFamilyAccount(incoming(), parentUid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'activeChildId',
+          'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn()
+        && isValidUid(parentUid)
+        && request.auth.uid == parentUid;
+
+      match /children/{childId} {
+        allow get: if isSignedIn()
+          && isValidUid(parentUid)
+          && isValidChildId(childId)
+          && request.auth.uid == parentUid;
+
+        allow list: if isSignedIn()
+          && isValidUid(parentUid)
+          && request.auth.uid == parentUid
+          && existing().parentUid == request.auth.uid;
+
+        allow create: if isSignedIn()
+          && isValidUid(parentUid)
+          && isValidChildId(childId)
+          && request.auth.uid == parentUid
+          && existsAfter(/databases/$(database)/documents/families/$(parentUid))
+          && isValidChildProfile(incoming(), parentUid, childId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isSignedIn()
+          && isValidUid(parentUid)
+          && isValidChildId(childId)
+          && request.auth.uid == parentUid
+          && exists(/databases/$(database)/documents/families/$(parentUid))
+          && isValidChildProfile(incoming(), parentUid, childId)
+          && incoming().id == existing().id
+          && incoming().parentUid == existing().parentUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'studentName',
+            'grade',
+            'level',
+            'coins',
+            'dailyGoalCompleted',
+            'totalLessonsCompleted',
+            'streakDays',
+            'weeklyChallengeCompleted',
+            'favoriteSubject',
+            'characterLook',
+            'hasChosenAvatar',
+            'avatarLocked',
+            'lessonProgress',
+            'unlockedBadgeIds',
+            'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn()
+          && isValidUid(parentUid)
+          && isValidChildId(childId)
+          && request.auth.uid == parentUid;
+      }
+    }
+  }
+}

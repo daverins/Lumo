@@ -1,0 +1,43 @@
+import { SponsorProgram } from '../types/lumo';
+
+export const STARTER_SPONSOR_PROGRAMS: SponsorProgram[] = [
+  {
+    id: 'stem-rover-lab',
+    schoolName: 'Cedarbrook STEM Academy',
+    programTitle: 'Solar Robotics & Rover Lab',
+    tagline: 'Weekly after-school engineering workshops where kids build solar rovers and circuits.',
+    gradeRange: 'Grades 2–5',
+    posterUrl: '/src/assets/images/sponsor_stem_academy_1796862481674.jpg',
+    ctaLabel: 'Explore Academy',
+    ctaUrl: 'https://example.org/cedarbrook-stem',
+    active: true,
+    sortOrder: 1,
+    updatedByUid: 'starter_preset',
+  },
+  {
+    id: 'botanical-arts-studio',
+    schoolName: 'Sunleaf Arts Conservatory',
+    programTitle: 'Saturday Watercolor & Stories',
+    tagline: 'Guided botanical sketching, nature journaling, and storybook illustration mornings.',
+    gradeRange: 'Ages 6–11',
+    posterUrl: '/src/assets/images/sponsor_creative_arts_1796862482538.jpg',
+    ctaLabel: 'View Workshop',
+    ctaUrl: 'https://example.org/sunleaf-arts',
+    active: true,
+    sortOrder: 2,
+    updatedByUid: 'starter_preset',
+  },
+  {
+    id: 'garden-coders-camp',
+    schoolName: 'Oakridge Discovery School',
+    programTitle: 'Junior Logic & Coding Quest',
+    tagline: 'Hands-on logic puzzles and beginner block programming in a small-group camp.',
+    gradeRange: 'Grades 3–5',
+    posterUrl: '/src/assets/images/sponsor_coding_quest_1796862481589.jpg',
+    ctaLabel: 'Learn More',
+    ctaUrl: 'https://example.org/oakridge-coding',
+    active: true,
+    sortOrder: 3,
+    updatedByUid: 'starter_preset',
+  },
+];
